@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the local address printed by Vite. Click Start, then use **WASD** to move or drive, **Shift** to run, **Space** to brake, **E** to enter or exit the car, drag the mouse to look around, and **R** to return to the station. While driving, the camera follows the car as it turns.
+Open the local address printed by Vite. The game interface is in Russian. Click **Начать игру**, then use **WASD** to move or drive, **Shift** to run, **Space** to brake, **E** to enter or exit the car, drag the mouse to look around, and **R** to return to the station. While driving, the camera follows the car as it turns.
 
 Press **M** to open the full-screen map. Zoom with the wheel or buttons, drag to pan, and click a point to move the active character or car there. A click inside a building chooses a nearby free position. The game is paused while the map is open; press **M** or **Esc** to close it.
 

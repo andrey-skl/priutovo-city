@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171a18">
-  <title>Priyutovo — An Open World Experience</title>
+  <title>Приютово — игра с открытым миром</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main class="game-shell" aria-label="Priyutovo exploration game">
+  <main class="game-shell" aria-label="Игра для исследования Приютово">
     <div class="world-backdrop" aria-hidden="true">
       <div class="sun-haze"></div>
       <div class="ridge ridge-far"></div>
@@ -16,82 +16,82 @@
       <div class="road"></div>
       <div class="world-grain"></div>
     </div>
-    <canvas id="game" aria-label="3D game view"></canvas>
+    <canvas id="game" aria-label="Трёхмерный вид игры"></canvas>
     <div class="screen-shade" aria-hidden="true"></div>
 
     <header class="topbar hud-layer">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true"><span>P</span><i></i></div>
-        <div class="brand-copy"><strong>PRIYUTOVO</strong><span>THE OPEN WORLD PROJECT</span></div>
+        <div class="brand-mark" aria-hidden="true"><span>П</span><i></i></div>
+        <div class="brand-copy"><strong>ПРИЮТОВО</strong><span>ПРОЕКТ ОТКРЫТОГО МИРА</span></div>
       </div>
       <div class="top-right">
-        <div class="live-indicator"><span></span> FREE ROAM</div>
+        <div class="live-indicator"><span></span> СВОБОДНАЯ ПРОГУЛКА</div>
         <div class="top-divider"></div>
-        <div class="weather-icon" aria-label="Clear weather"><span>☀</span></div>
-        <div class="weather-copy"><strong id="clock">17:42</strong><span>SCENE TIME</span></div>
+        <div class="weather-icon" aria-label="Ясная погода"><span>☀</span></div>
+        <div class="weather-copy"><strong id="clock">17:42</strong><span>ИГРОВОЕ ВРЕМЯ</span></div>
       </div>
     </header>
 
     <div class="location hud-layer">
       <span class="location-rule"></span>
-      <div><span class="eyebrow">YOU ARE IN</span><strong id="street">PRIYUTOVO</strong><span class="location-sub">REPUBLIC OF BASHKORTOSTAN</span></div>
+      <div><span class="eyebrow">ВЫ НАХОДИТЕСЬ</span><strong id="street">ПРИЮТОВО</strong><span class="location-sub">РЕСПУБЛИКА БАШКОРТОСТАН</span></div>
     </div>
 
     <div id="notification" class="notification hud-layer" role="status" aria-live="polite"></div>
 
     <section id="intro" class="intro" aria-labelledby="intro-title">
       <div class="intro-card">
-        <div class="card-topline"><span><i></i> AN OPEN WORLD EXPERIENCE</span><span>BASHKORTOSTAN &nbsp; / &nbsp; 53.897°N 53.938°E</span></div>
+        <div class="card-topline"><span><i></i> ИГРА С ОТКРЫТЫМ МИРОМ</span><span>БАШКОРТОСТАН &nbsp; / &nbsp; 53.897° с. ш. 53.938° в. д.</span></div>
         <div class="intro-content">
-          <div class="intro-kicker"><span>01</span><i></i> A PLACE WORTH EXPLORING</div>
-          <h1 id="intro-title">PRIYUTOVO<span>.</span></h1>
-          <p class="intro-subtitle">A familiar place. <em>A new perspective.</em></p>
-          <p class="intro-description">Take the long way around. Explore the streets, discover the details, and make this little corner of the world your own.</p>
+          <div class="intro-kicker"><span>01</span><i></i> МЕСТО, КОТОРОЕ СТОИТ УВИДЕТЬ</div>
+          <h1 id="intro-title">ПРИЮТОВО<span>.</span></h1>
+          <p class="intro-subtitle">Знакомое место. <em>Новый взгляд.</em></p>
+          <p class="intro-description">Не спешите. Исследуйте улицы, замечайте детали и открывайте для себя этот уголок мира.</p>
           <div class="intro-action">
-            <button id="start" type="button" disabled><span>ENTER PRIYUTOVO</span><span class="button-arrow" aria-hidden="true">↗</span></button>
-            <div class="status-wrap"><span class="status-dot"></span><span id="status" role="status" aria-live="polite">LOADING THE STREETS</span></div>
+            <button id="start" type="button" disabled><span>НАЧАТЬ ИГРУ</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <div class="status-wrap"><span class="status-dot"></span><span id="status" role="status" aria-live="polite">ЗАГРУЗКА УЛИЦ</span></div>
           </div>
           <a class="reference-card" href="https://commons.wikimedia.org/wiki/File:Станция_Приютово_Куйбышевской_железной_дороги.JPG" target="_blank" rel="noopener noreferrer">
-            <img src="./station-reference.jpg" alt="Priyutovo railway station" loading="eager">
-            <span class="reference-label">REAL-WORLD REFERENCE</span>
-            <span class="reference-caption">Priyutovo station · Zac Allan / Public domain ↗</span>
+            <img src="./station-reference.jpg" alt="Железнодорожная станция Приютово" loading="eager">
+            <span class="reference-label">ФОТОГРАФИЯ МЕСТА</span>
+            <span class="reference-caption">Станция Приютово · Zac Allan / общественное достояние ↗</span>
           </a>
         </div>
         <div class="controls">
-          <div class="controls-title"><span>THE BASICS</span><strong>YOUR CONTROLS</strong></div>
-          <div class="control"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div>
-          <div class="control"><kbd>SHIFT</kbd><span>RUN</span></div>
-          <div class="control"><kbd>SPACE</kbd><span>BRAKE</span></div>
-          <div class="control"><kbd>E</kbd><span>INTERACT</span></div>
-          <div class="control"><kbd>MOUSE</kbd><span>LOOK</span></div>
-          <div class="control"><kbd>M</kbd><span>MAP</span></div>
-          <div class="control"><kbd>R</kbd><span>RESET</span></div>
+          <div class="controls-title"><span>ОСНОВЫ</span><strong>УПРАВЛЕНИЕ</strong></div>
+          <div class="control"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ДВИЖЕНИЕ</span></div>
+          <div class="control"><kbd>Shift</kbd><span>БЕГ</span></div>
+          <div class="control"><kbd>ПРОБЕЛ</kbd><span>ТОРМОЗ</span></div>
+          <div class="control"><kbd>E</kbd><span>ВЗАИМОДЕЙСТВИЕ</span></div>
+          <div class="control"><kbd>МЫШЬ</kbd><span>ОБЗОР</span></div>
+          <div class="control"><kbd>M</kbd><span>КАРТА</span></div>
+          <div class="control"><kbd>R</kbd><span>ВЕРНУТЬСЯ</span></div>
         </div>
-        <div class="card-index" aria-hidden="true">P<span> / </span>01</div>
+        <div class="card-index" aria-hidden="true">П<span> / </span>01</div>
       </div>
     </section>
 
-    <div id="interact" class="interact hud-layer"><kbd>E</kbd><div><span>NEARBY</span><strong>INTERACT</strong></div></div>
+    <div id="interact" class="interact hud-layer"><kbd>E</kbd><div><span>РЯДОМ</span><strong>ВЗАИМОДЕЙСТВИЕ</strong></div></div>
 
     <div class="bottom-hud hud-layer">
       <div class="map-group">
         <div class="map-frame">
-          <canvas id="minimap" width="220" height="160" aria-label="Minimap"></canvas>
-          <div class="map-compass" aria-hidden="true">N<span>◆</span></div>
-          <div class="map-coordinates" aria-hidden="true">53°53′ N<br>53°56′ E</div>
+          <canvas id="minimap" width="220" height="160" aria-label="Мини-карта"></canvas>
+          <div class="map-compass" aria-hidden="true">С<span>◆</span></div>
+          <div class="map-coordinates" aria-hidden="true">53°53′ с. ш.<br>53°56′ в. д.</div>
         </div>
-        <div class="map-caption"><span><i></i> LIVE MAP</span><span>PRIYUTOVO, RU</span></div>
+        <div class="map-caption"><span><i></i> КАРТА</span><span>ПРИЮТОВО, РФ</span></div>
       </div>
       <div class="speed-group">
-        <div class="speed-heading"><span>TRAVEL STATUS</span><i></i><strong id="mode">ON FOOT</strong></div>
-        <div class="speed-readout"><strong id="speed">0</strong><span>KM/H</span></div>
+        <div class="speed-heading"><span>ПЕРЕДВИЖЕНИЕ</span><i></i><strong id="mode">ПЕШКОМ</strong></div>
+        <div class="speed-readout"><strong id="speed">0</strong><span>КМ/Ч</span></div>
         <div class="speed-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </div>
 
     <section id="world-map" class="world-map" aria-labelledby="world-map-title" hidden>
       <header class="world-map-header">
-        <div><span class="world-map-kicker">PRIYUTOVO / OPENSTREETMAP</span><h2 id="world-map-title">Карта Приютово</h2></div>
+        <div><span class="world-map-kicker">ПРИЮТОВО / OPENSTREETMAP</span><h2 id="world-map-title">Карта Приютово</h2></div>
         <button id="world-map-close" type="button" aria-label="Закрыть карту">✕</button>
       </header>
       <canvas id="world-map-canvas" tabindex="0" aria-label="Карта Приютово: нажмите на точку для перемещения"></canvas>
@@ -101,7 +101,7 @@
       </div>
     </section>
 
-    <footer class="credits hud-layer"><span>AN UNOFFICIAL LOVE LETTER TO PRIYUTOVO</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OPENSTREETMAP CONTRIBUTORS <span>↗</span></a><span>BUILDINGS ARE APPROXIMATED</span></footer>
+    <footer class="credits hud-layer"><span>НЕОФИЦИАЛЬНЫЙ ПРОЕКТ О ПРИЮТОВО</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© УЧАСТНИКИ OPENSTREETMAP <span>↗</span></a><span>ЗДАНИЯ ВОССОЗДАНЫ ПРИБЛИЗИТЕЛЬНО</span></footer>
   </main>
   <script type="module" src="./src/main.js"></script>
 </body>

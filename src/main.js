@@ -639,12 +639,12 @@ function reset() {
   car.rotation.y = 0;
   lastMinimapDraw = -Infinity;
   snapCamera(player);
-  notify('Back at Priyutovo station');
+  notify('Вы вернулись к станции Приютово');
 }
 function interact() {
   if (driving) {
     if (Math.abs(velocity) > 2) {
-      notify('Slow down before getting out');
+      notify('Сбавьте скорость, прежде чем выйти');
       return;
     }
     const candidates = [1, -1].map((side) => ({
@@ -654,7 +654,7 @@ function interact() {
     const exit = candidates.map(({ x, z }) => ({ x, z, y: bridgeMovementHeight(x, z, car.position.y) }))
       .find(({ x, y, z }) => y !== null && canMove(x, z));
     if (!exit) {
-      notify('There is no room to get out here');
+      notify('Здесь нет места, чтобы выйти');
       return;
     }
     player.position.set(exit.x, exit.y, exit.z);
@@ -665,7 +665,7 @@ function interact() {
     driving = true;
     player.visible = false;
     yaw = carHeading;
-    notify('You are behind the wheel');
+    notify('Вы за рулём');
   }
 }
 
@@ -707,7 +707,7 @@ canvas.addEventListener('pointercancel', () => { dragging = false; });
 ui.start.addEventListener('click', () => {
   started = true;
   ui.intro.classList.add('hidden');
-  notify('Explore the streets around the station');
+  notify('Исследуйте улицы вокруг станции');
 });
 
 function drawMinimap(target) {
@@ -805,8 +805,8 @@ function update(dt) {
   sun.target.position.set(target.x, 0, target.z);
   sun.target.updateMatrixWorld();
   ui.interaction.classList.toggle('visible', started && (driving || player.position.distanceTo(car.position) < 8));
-  ui.interaction.textContent = driving ? 'E  ·  EXIT VEHICLE' : 'E  ·  ENTER VEHICLE';
-  ui.mode.textContent = driving ? 'DRIVING' : 'ON FOOT';
+  ui.interaction.textContent = driving ? 'E  ·  ВЫЙТИ ИЗ МАШИНЫ' : 'E  ·  СЕСТЬ В МАШИНУ';
+  ui.mode.textContent = driving ? 'ЗА РУЛЁМ' : 'ПЕШКОМ';
   ui.speed.textContent = driving ? String(Math.round(Math.abs(velocity) * 3.6)).padStart(2, '0') : '00';
   let nearest = null, distanceToRoad = Infinity;
   for (const road of roads) {
@@ -814,7 +814,7 @@ function update(dt) {
     const d = pointSegmentDistance(target.x, target.z, road.a, road.b);
     if (d < distanceToRoad) { nearest = road; distanceToRoad = d; }
   }
-  ui.street.textContent = nearest && distanceToRoad < 100 ? nearest.name : 'PRIYUTOVO, BASHKORTOSTAN';
+  ui.street.textContent = nearest && distanceToRoad < 100 ? nearest.name : 'ПРИЮТОВО, БАШКОРТОСТАН';
   if (performance.now() > noticeUntil) ui.notification.classList.remove('visible');
   drawMinimap(target);
 }
@@ -884,13 +884,13 @@ async function loadWorld() {
   addEntranceMonument(map.origin);
   makeTrees();
   camera.position.set(player.position.x - 5, 7, player.position.z + 8);
-  status.textContent = 'THE STREETS ARE READY';
+  status.textContent = 'УЛИЦЫ ЗАГРУЖЕНЫ';
   ui.start.disabled = false;
   ui.clock.textContent = '17:42';
   animate();
  } catch (error) {
   console.error(error);
-  status.textContent = 'Unable to load the map. Please reload the page.';
+  status.textContent = 'Не удалось загрузить карту. Обновите страницу.';
   ui.start.disabled = true;
  }
 }
