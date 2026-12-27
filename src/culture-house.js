@@ -101,7 +101,7 @@ function fitFootprint(points, front) {
   };
 }
 
-export function createCultureHouse(points, front, facadeTexture) {
+export function createCultureHouse(points, front, facadeTexture, photoWindow) {
   const frame = fitFootprint(points, front);
   const group = new THREE.Group();
   group.position.set(frame.x, 0, frame.z);
@@ -117,6 +117,7 @@ export function createCultureHouse(points, front, facadeTexture) {
   const plinth = new THREE.MeshStandardMaterial({ color: 0xc2bdb0, roughness: 1 });
   const roof = new THREE.MeshStandardMaterial({ color: 0x792f3c, roughness: 0.85, side: THREE.DoubleSide });
   const glass = new THREE.MeshStandardMaterial({ color: 0x7d9a9d, roughness: 0.3, metalness: 0.08 });
+  const photoGlass = photoWindow && new THREE.MeshStandardMaterial({ map: photoWindow, roughness: 0.85 });
   const door = new THREE.MeshStandardMaterial({ color: 0x643b30, roughness: 0.8 });
 
   function box(width, height, depth, material, x, y, z) {
@@ -149,21 +150,22 @@ export function createCultureHouse(points, front, facadeTexture) {
   box(w, h * 0.035, d, plinth, 0, h * 0.0175, 0);
 
   const detail = Math.min(w, d) * 0.009;
-  function frontWindow(x, y, z, ww, wh, isDoor = false) {
+  function frontWindow(x, y, z, ww, wh, isDoor = false, windowPhoto = null) {
     const frameWidth = Math.min(ww * 0.09, h * 0.035);
     box(ww, wh, detail, trim, x, y, z);
-    box(ww - frameWidth * 2, wh - frameWidth * 2, detail * 0.8, glass, x, y, z + detail);
+    box(ww - frameWidth * 2, wh - frameWidth * 2, detail * 0.8, windowPhoto || glass, x, y, z + detail);
+    if (windowPhoto) return;
     box(frameWidth * 0.65, wh - frameWidth * 2, detail, isDoor ? door : trim, x, y, z + detail * 1.5);
     box(ww - frameWidth * 2, frameWidth * 0.55, detail, isDoor ? door : trim,
       x, y + wh * 0.18, z + detail * 1.5);
   }
   const floors = [0.19, 0.46, 0.73];
   const windowH = h * 0.16;
-  const facadeZ = hd - detail * 2;
+  const facadeZ = hd + detail;
   const innerZ = back + d * 0.006 + detail;
   for (const s of [-1, 1]) for (let column = 0; column < 2; column++) {
     const x = s * (porticoHalf + wingW * (0.32 + column * 0.36));
-    for (const floor of floors) frontWindow(x, h * floor, facadeZ, wingW * 0.23, windowH);
+    for (const floor of floors) frontWindow(x, h * floor, facadeZ, wingW * 0.23, windowH, false, photoGlass);
   }
   const bay = porticoW / 5;
   for (let i = 0; i < 5; i++) for (let floor = 0; floor < 3; floor++) {

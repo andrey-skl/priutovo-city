@@ -10,6 +10,7 @@ import { createWalkAnimation } from './walk.js';
 import { bridgeHeight, bridgeMovementHeight, createOverpass, isOverpassRoadSegment } from './overpass.js';
 import { createFreightTrain } from './freight.js';
 import { createPhotoLandmark } from './photo-landmarks.js';
+import { createPhotoBuilding, applyCourtyardPhoto, isPhotoLaneSegment } from './photo-buildings.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -53,6 +54,7 @@ function random() {
 const clamp = THREE.MathUtils.clamp;
 const materials = {
   road: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }),
+  photoLane: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }),
   roadEdge: new THREE.MeshStandardMaterial({ color: 0x8c897b, roughness: 1 }),
   stripe: new THREE.MeshStandardMaterial({ color: 0xcac6a9, roughness: 1 }),
   rail: new THREE.MeshStandardMaterial({ color: 0x7d7770, metalness: 0.35, roughness: 0.75 }),
@@ -131,7 +133,9 @@ async function loadVisualAssets() {
     if (color) texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   };
-  const [grass, grassNormal, asphalt, asphaltNormal, pavement, plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof, sky, carModel, personModel] = await Promise.all([
+  const [grass, grassNormal, asphalt, asphaltNormal, pavement, plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof,
+    cultureWindow, versalFacade, versalSign, marketName, marketPoster, marketPosterRight, laneGround, courtyardBrick,
+    sky, carModel, personModel] = await Promise.all([
     loadTexture('grass', true, 1200), loadTexture('grass-normal', false, 1200),
     loadTexture('asphalt', true), loadTexture('asphalt-normal'),
     loadTexture('pavement', true),
@@ -140,6 +144,11 @@ async function loadVisualAssets() {
     loadTexture('leaves', true), loadTexture('leaves-alpha'),
     textureLoader.loadAsync(`${base}station-photo-sign.png`),
     loadTexture('station-photo-roof', true),
+    loadTexture('culture-photo-window', true), loadTexture('versal-photo-facade', true),
+    textureLoader.loadAsync(`${base}versal-photo-sign.png`),
+    loadTexture('market-photo-name', true), loadTexture('market-photo-poster', true),
+    loadTexture('market-photo-poster-right', true), loadTexture('lane-photo-ground', true),
+    loadTexture('courtyard-photo-brick', true),
     new RGBELoader().loadAsync(`${base}sky.hdr`),
     new GLTFLoader().loadAsync(`${base}car.glb`),
     new GLTFLoader().loadAsync(`${base}person.glb`),
@@ -156,8 +165,13 @@ async function loadVisualAssets() {
   materials.roadEdge.map = pavement;
   materials.roadEdge.color.set(0xffffff);
   materials.roadEdge.needsUpdate = true;
-  stationSign.colorSpace = THREE.SRGBColorSpace;
-  Object.assign(surfaceTextures, { plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof, facade: lightFacadeTexture(plaster) });
+  stationSign.colorSpace = versalSign.colorSpace = THREE.SRGBColorSpace;
+  courtyardBrick.repeat.set(1, 1 / 0.6);
+  materials.photoLane.map = laneGround;
+  materials.photoLane.needsUpdate = true;
+  Object.assign(surfaceTextures, { plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof,
+    cultureWindow, versalFacade, versalSign, marketName, marketPoster, marketPosterRight, courtyardBrick,
+    facade: lightFacadeTexture(plaster) });
   sky.mapping = THREE.EquirectangularReflectionMapping;
   scene.background = sky;
   scene.environment = sky;
@@ -205,7 +219,7 @@ function strip(a, b, width, material, y = 0.04) {
   const length = Math.hypot(dx, dz);
   if (length < 0.1) return;
   const geometry = new THREE.PlaneGeometry(width, length);
-  if (material === materials.road || material === materials.roadEdge) {
+  if (material === materials.road || material === materials.roadEdge || material === materials.photoLane) {
     const uv = geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width / 4, uv.getY(i) * length / 4);
   }
@@ -248,8 +262,9 @@ function makeRoad(feature) {
     const a = feature.points[i - 1], b = feature.points[i];
     roads.push({ a, b, width, name: feature.name });
     if (isOverpassRoadSegment(feature, a, b)) continue;
-    if (feature.name !== 'улица Горького') strip(a, b, width + 2.8, materials.roadEdge, 0.022);
-    strip(a, b, width, materials.road, 0.035);
+    const photoLane = isPhotoLaneSegment(feature, a, b);
+    if (!photoLane && feature.name !== 'улица Горького') strip(a, b, width + 2.8, materials.roadEdge, 0.022);
+    strip(a, b, width, photoLane ? materials.photoLane : materials.road, 0.035);
     if (width >= 8) {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let t = 0; t + 3 < length; t += 12) {
@@ -447,14 +462,19 @@ function makeBuilding(feature, continuousFenceHouses) {
     return;
   }
   if (feature.name === 'Дом культуры и отдыха') {
-    scene.add(createCultureHouse(points, [-0.55, 0.84], surfaceTextures.facade));
+    scene.add(createCultureHouse(points, [-0.55, 0.84], surfaceTextures.facade, surfaceTextures.cultureWindow));
     return;
+  }
+  if (feature.id === '357836759') {
+    const photoBuilding = createPhotoBuilding(feature, surfaceTextures);
+    if (photoBuilding) { scene.add(photoBuilding); return; }
   }
   const leninBlock = leninApartment(points, feature);
   const musicSchool = feature.id === '249495397';
   if (!leninBlock) {
     const residential = createResidential(feature, { roads });
     if (residential) {
+      applyCourtyardPhoto(feature, residential, surfaceTextures.courtyardBrick);
       scene.add(residential);
       return;
     }
@@ -464,7 +484,7 @@ function makeBuilding(feature, continuousFenceHouses) {
   // Keep the shared random sequence unchanged when replacing a generic building.
   const wallColor = leninBlock ? 0xc9bca1 : musicSchool ? 0xe7dcb6 : wallColors[Math.floor(random() * wallColors.length)];
   const roofColor = musicSchool ? 0x594541 : roofColors[Math.floor(random() * roofColors.length)];
-  const photoLandmark = createPhotoLandmark(feature);
+  const photoLandmark = createPhotoLandmark(feature) || createPhotoBuilding(feature, surfaceTextures);
   if (photoLandmark) {
     scene.add(photoLandmark);
     return;

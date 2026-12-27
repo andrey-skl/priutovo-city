@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-function footprint(points, chooseLongest, front) {
+export function footprint(points, chooseLongest, front) {
   const polygon = points.slice(0, -1);
   const edges = polygon.map((a, i) => {
     const b = polygon[(i + 1) % polygon.length];
