@@ -1,0 +1,48 @@
+# Priyutovo Drive
+
+A small, browser-playable third-person walking and driving prototype set around Priyutovo railway station, Bashkortostan.
+
+## Run
+
+Requires Node.js 20.19+ or 22.12+.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local address printed by Vite. Click Start, then use **WASD** to move or drive, **Shift** to run, **Space** to brake, **E** to enter or exit the car, drag the mouse to look around, and **R** to return to the station. While driving, the camera follows the car as it turns.
+
+Press **M** to open the full-screen map. Zoom with the wheel or buttons, drag to pan, and click a point to move the active character or car there. A click inside a building chooses a nearby free position. The game is paused while the map is open; press **M** or **Esc** to close it.
+
+The GitHub Pages workflow builds and publishes the game on pushes to `main`.
+
+## Place and sources
+
+The road, railway and building footprints come from an OpenStreetMap extract covering the settlement and some outlying areas, including the western entrance. Coverage follows the settlement-council boundary's bounding box, extended west, but is limited by the detail mapped in OpenStreetMap; it is not guaranteed to include every street or building. Coordinates use the original station-area origin (latitude 53.89722, longitude 53.93778). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL. Rebuild with `python3 scripts/build-map.py --download public/map.json`, or use `python3 scripts/build-map.py input.osm public/map.json` with a local XML extract. The script clips roads and railway to the coverage box and omits buildings crossing its boundary; OpenStreetMap data may change over time.
+
+The station and the culture house on Karl Marx Street 12 are modeled from photographs on their mapped footprints. The station uses a [photograph](https://commons.wikimedia.org/wiki/File:Станция_Приютово_Куйбышевской_железной_дороги.JPG) by Zac Allan, released to the public domain, as a reference. The culture house and the entrance monument are based on photographs supplied by the user. The monument is placed at the [user-provided location](https://yandex.com/maps/-/CXt-JFO0); its dimensions and orientation are approximate. The culture house's rear wings, square, and statue are simplified. Platform outlines follow the map; railway sleepers and overhead equipment are approximations, not surveyed positions. Two mapped apartment blocks on Lenin Street near Sverdlov Street have five-storey proportions and green-and-white balconies informed by the street references. Small residential buildings use varied, photo-informed styles, including on Gorky Street, but their individual appearances are inferred rather than verified. These reconstructions are not exact; other buildings, vegetation and terrain are generic approximations. See the [Priyutovo article](https://ru.wikipedia.org/wiki/Приютово_(Башкортостан)) for background.
+
+Three adjacent homes on Gorky Street share a photo-informed architectural design. A wooden house across the street and its picket fence are also modeled from a photograph. The other small houses use varied procedural timber, brick and plaster finishes, and apartment blocks have simplified projecting balconies; these are not verified appearances of individual buildings. Fences form continuous rows along both sides of the mapped Gorky street, with openings for intersecting roads; farther addressed buildings beyond the mapped road retain individual fences. Approximate rows of metal and wooden fences are also generated where houses can be matched to named roads elsewhere, with openings for roads and mapped buildings. Coverage depends on map data and is not complete. Fence colours and boundaries, and the continuous above-ground gas pipe along the mapped street, are approximations rather than surveyed positions. The three-storey height and pale facade of the music school at [Pervomayskaya 8A](https://2gis.ru/geo/70030076466110877) are informed by its 2GIS listing and photograph; its roof and details remain simplified. No 2GIS photographs are included as game textures. Other building heights use mapped floor counts where available and estimates otherwise.
+
+Winter dashcam screenshots from Yandex Maps' Mirrors layer (not 360° panoramas) were used as private references. They are not included in the repository or shipped with the game; no Yandex imagery is used as a game texture.
+
+The generic sky and surface materials are CC0 assets from Poly Haven: [sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [grass](https://polyhaven.com/a/grass_ground), [asphalt](https://polyhaven.com/a/asphalt_02), [pavement](https://polyhaven.com/a/concrete_pavement), [plaster](https://polyhaven.com/a/white_plaster_rough_01), [roof](https://polyhaven.com/a/grey_roof_tiles), and [leaves](https://polyhaven.com/a/tree_small_02). The [car](https://mint.gg/free-3d-models/all-terrain-station-wagon), the saved [fallback car](https://mint.gg/free-3d-models/teal-city-car), and the [person](https://mint.gg/free-3d-models/realistic-man) models are CC0 from Mint. The blue wagon is generic, not a verified BMW G21. These assets do not depict Priyutovo itself.
+
+## Priyutovo photo references
+
+The following reference photographs are by **П.Г. Кабанов**, [Фотопланета](https://foto-planeta.com). They are not included in the repository or production game. [The site's rules](https://foto-planeta.com/p/rules.html) require the author's name, the project name and a direct, active, indexable link to its homepage for online use; they state that authors retain copyright. Check permission for adaptations before using them as game textures.
+
+| File | Subject and source |
+| --- | --- |
+| `495096.jpg` | [Village administration](https://foto-planeta.com/photo/495096.html) |
+| `495097.jpg` | [Bathhouse and fire tower](https://foto-planeta.com/photo/495097.html) |
+| `495099.jpg` | [School No. 4](https://foto-planeta.com/photo/495099.html) |
+| `495100.jpg` | [School No. 5](https://foto-planeta.com/photo/495100.html) |
+| `495101.jpg` | [Railway station](https://foto-planeta.com/photo/495101.html) |
+| `495106.jpg` | [View from the railway bridge](https://foto-planeta.com/photo/495106.html) |
+| `496718.jpg` | [View towards southern Priyutovo](https://foto-planeta.com/photo/496718.html) |
+| `496719.jpg` | [Station platform](https://foto-planeta.com/photo/496719.html) |
+| `496733.jpg` | [Karl Marx Street](https://foto-planeta.com/photo/496733.html) |
+| `496744.jpg` | [Mosque at dusk](https://foto-planeta.com/photo/496744.html) |
+| `496762.jpg` | [Former canteen on Lenin Street](https://foto-planeta.com/photo/496762.html) |
