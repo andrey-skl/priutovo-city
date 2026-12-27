@@ -95,9 +95,16 @@
         <button id="world-map-close" type="button" aria-label="Закрыть карту">✕</button>
       </header>
       <canvas id="world-map-canvas" tabindex="0" aria-label="Карта Приютово: нажмите на точку для перемещения"></canvas>
+      <aside id="world-map-photo" class="world-map-photo" aria-labelledby="world-map-photo-title" hidden>
+        <button id="world-map-photo-close" type="button" aria-label="Закрыть фотографию">✕</button>
+        <img id="world-map-photo-image" alt="">
+        <div><strong id="world-map-photo-title"></strong><span id="world-map-photo-credit"></span>
+          <a id="world-map-photo-source" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>
+          <span>Метка обозначает точку фотографии на Яндекс Картах, а не обязательно положение объекта.</span></div>
+      </aside>
       <div class="world-map-toolbar">
         <div><strong>НАЖМИТЕ НА КАРТУ ДЛЯ ПЕРЕМЕЩЕНИЯ</strong><span>Колесо мыши — масштаб · Перетаскивание — обзор · M / Esc — закрыть</span><span id="world-map-message" role="status" aria-live="polite"></span></div>
-        <div class="world-map-actions"><button id="world-map-zoom-out" type="button" aria-label="Уменьшить карту">−</button><button id="world-map-zoom-in" type="button" aria-label="Увеличить карту">+</button><button id="world-map-fit" type="button">ВСЯ КАРТА</button></div>
+        <div class="world-map-actions"><button id="world-map-photos-toggle" type="button" aria-pressed="false">ФОТО</button><label class="photo-select-label" id="world-map-photo-select-label" hidden>Выберите фото <select id="world-map-photo-select"><option value="">Выберите фото</option></select></label><button id="world-map-zoom-out" type="button" aria-label="Уменьшить карту">−</button><button id="world-map-zoom-in" type="button" aria-label="Увеличить карту">+</button><button id="world-map-fit" type="button">ВСЯ КАРТА</button></div>
       </div>
     </section>
 

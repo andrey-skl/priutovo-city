@@ -1,10 +1,60 @@
+import { mapPhotos, photoAtScreenPoint, projectPhotoPoint } from './map-photos.js';
+
 export function createWorldMap({ onChoose, onClose }) {
   const panel = document.getElementById('world-map');
   const canvas = document.getElementById('world-map-canvas');
   const context = canvas.getContext('2d');
   const message = document.getElementById('world-map-message');
+  const photoPanel = document.getElementById('world-map-photo');
+  const photoImage = document.getElementById('world-map-photo-image');
+  const photoTitle = document.getElementById('world-map-photo-title');
+  const photoCredit = document.getElementById('world-map-photo-credit');
+  const photoSource = document.getElementById('world-map-photo-source');
+  const photoToggle = document.getElementById('world-map-photos-toggle');
+  const photoSelect = document.getElementById('world-map-photo-select');
+  const photoSelectLabel = document.getElementById('world-map-photo-select-label');
   const view = { x: 0, z: 0, scale: 1, fitScale: 1, width: 0, height: 0 };
-  let features = [], bounds, position, parkedCar, drag = null;
+  let features = [], photos = [], bounds, position, parkedCar, drag = null, photosVisible = false;
+
+  for (const photo of mapPhotos) {
+    const option = document.createElement('option');
+    option.value = photo.file;
+    option.textContent = photo.title;
+    photoSelect.append(option);
+  }
+
+  function closePhoto() {
+    photoPanel.hidden = true;
+    photoSelect.value = '';
+  }
+
+  function showPhoto(photo) {
+    message.textContent = 'Нажмите на цветную метку, чтобы открыть фотографию.';
+    photoTitle.textContent = photo.title;
+    photoCredit.textContent = `Автор: ${photo.author}`;
+    photoSource.href = photo.source;
+    photoImage.alt = photo.title;
+    photoImage.src = `${import.meta.env.BASE_URL}photos/${photo.file}`;
+    photoSelect.value = photo.file;
+    photoPanel.hidden = false;
+  }
+
+  photoImage.addEventListener('error', () => {
+    message.textContent = 'Не удалось загрузить фотографию.';
+  });
+  document.getElementById('world-map-photo-close').addEventListener('click', closePhoto);
+  photoToggle.addEventListener('click', () => {
+    photosVisible = !photosVisible;
+    photoToggle.setAttribute('aria-pressed', String(photosVisible));
+    photoSelectLabel.hidden = !photosVisible;
+    if (!photosVisible) closePhoto();
+    message.textContent = photosVisible ? 'Нажмите на цветную метку, чтобы открыть фотографию.' : '';
+    draw();
+  });
+  photoSelect.addEventListener('change', () => {
+    const photo = photos.find(item => item.file === photoSelect.value);
+    if (photo) showPhoto(photo); else closePhoto();
+  });
 
   function resize() {
     if (panel.hidden) return;
@@ -80,6 +130,7 @@ export function createWorldMap({ onChoose, onClose }) {
     }
     if (parkedCar) marker(parkedCar, '#e3b15e', 5);
     marker(position, '#fff8e4', 7);
+    if (photosVisible) for (const photo of photos) marker(photo.worldPoint, '#df8d3f', 6);
   }
 
   function fit() {
@@ -127,6 +178,8 @@ export function createWorldMap({ onChoose, onClose }) {
     drag = null;
     if (!moved) {
       const [x, y] = localPoint(event);
+      const photo = photosVisible && photoAtScreenPoint(photos, project, x, y);
+      if (photo) { showPhoto(photo); return; }
       const error = onChoose(...unproject(x, y));
       if (error) message.textContent = error;
     }
@@ -143,18 +196,19 @@ export function createWorldMap({ onChoose, onClose }) {
   document.getElementById('world-map-zoom-out').addEventListener('click', () => zoom(1 / 1.6));
 
   return {
-    open(mapFeatures, mapBounds, activePosition, carPosition) {
+    open(mapFeatures, mapBounds, activePosition, carPosition, origin) {
       features = mapFeatures;
+      photos = mapPhotos.map(photo => ({ ...photo, worldPoint: projectPhotoPoint(photo.point, origin) }));
       bounds = mapBounds;
       position = activePosition;
       parkedCar = carPosition;
-      message.textContent = '';
+      message.textContent = photosVisible ? 'Нажмите на цветную метку, чтобы открыть фотографию.' : '';
       panel.hidden = false;
       resize();
       fit();
       canvas.focus();
     },
-    close() { panel.hidden = true; drag = null; },
+    close() { panel.hidden = true; drag = null; closePhoto(); },
     resize,
   };
 }

@@ -82,7 +82,7 @@ function archShape(width, height) {
   return shape;
 }
 
-export function createStation(points, facadeTexture) {
+export function createStation(points, facadeTexture, stationSignTexture, stationRoofTexture) {
   if (!Array.isArray(points)) throw new TypeError('Station footprint must be an array of [x, z] points');
   const frame = footprintFrame(points);
   const station = new THREE.Group();
@@ -92,7 +92,10 @@ export function createStation(points, facadeTexture) {
   const wall = new THREE.MeshStandardMaterial({ color: 0xd8d2bf, map: facadeTexture, roughness: 0.95 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xeee9da, roughness: 0.83 });
   const base = new THREE.MeshStandardMaterial({ color: 0x414442, roughness: 0.95 });
-  const roof = new THREE.MeshStandardMaterial({ color: 0x712d3b, roughness: 0.82, side: THREE.DoubleSide });
+  const roof = new THREE.MeshStandardMaterial({
+    color: stationRoofTexture ? 0xcc9291 : 0x712d3b, map: stationRoofTexture || null,
+    roughness: 0.82, side: THREE.DoubleSide,
+  });
   const roofSeam = new THREE.MeshStandardMaterial({ color: 0x54232d, roughness: 0.85 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x758a89, roughness: 0.24, metalness: 0.15 });
   const darkGlass = new THREE.MeshStandardMaterial({ color: 0x394b4b, roughness: 0.3, metalness: 0.1 });
@@ -126,7 +129,15 @@ export function createStation(points, facadeTexture) {
     return polygon(parent, [a, b, c], material);
   }
   function quad(parent, a, b, c, e, material) {
-    return polygon(parent, [a, b, c, a, c, e], material);
+    const mesh = polygon(parent, [a, b, c, a, c, e], material);
+    if (material === roof && stationRoofTexture) {
+      const u = new THREE.Vector3(...a).distanceTo(new THREE.Vector3(...b)) / 4;
+      const v = new THREE.Vector3(...b).distanceTo(new THREE.Vector3(...c)) / 4;
+      mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([
+        0, 0, u, 0, u, v, 0, 0, u, v, 0, v,
+      ], 2));
+    }
+    return mesh;
   }
 
   // All wall and roof projections are inset; decorative relief stays close to the mapped outline.
@@ -215,6 +226,15 @@ export function createStation(points, facadeTexture) {
     box(parent, 0.08, 0.16, 0.03, metal, x + width * 0.32, bottom + height * 0.42, 0.12);
   }
   function sign(parent, x, y, width, text) {
+    if (text === 'ВОКЗАЛ' && stationSignTexture) {
+      const height = width * 40 / 130;
+      box(parent, width, height, 0.08, trim, x, y, 0.04);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+        new THREE.MeshBasicMaterial({ map: stationSignTexture }));
+      panel.position.set(x, y, 0.085);
+      parent.add(panel);
+      return;
+    }
     box(parent, width, 0.42, 0.08, trim, x, y, 0.04);
     if (typeof document === 'undefined') return;
     const canvas = document.createElement('canvas');
@@ -246,7 +266,7 @@ export function createStation(points, facadeTexture) {
     window(face, x, 0.95, Math.min(1.45, hallW * 0.2), 3.8, true);
     window(face, 0, 0.95, Math.min(1.8, hallW * 0.23), 4.15, true);
     door(face, 0, 0.76, Math.min(1.3, hallW * 0.18), 2.25);
-    sign(face, 0, 5.65, Math.min(3.9, hallW * 0.65), 'ПРИЮТОВО');
+    sign(face, 0, 5.65, Math.min(3.9, hallW * 0.65), side < 0 && stationSignTexture ? 'ВОКЗАЛ' : 'ПРИЮТОВО');
     for (const x of [-halfW + 0.13, -hallHalf + 0.1, hallHalf - 0.1, halfW - 0.13]) {
       box(face, 0.16, wingTop - 0.8, 0.09, trim, x, (wingTop + 0.8) / 2, 0.02);
     }

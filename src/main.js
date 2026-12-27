@@ -131,13 +131,15 @@ async function loadVisualAssets() {
     if (color) texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   };
-  const [grass, grassNormal, asphalt, asphaltNormal, pavement, plaster, plasterNormal, roof, leaves, leavesAlpha, sky, carModel, personModel] = await Promise.all([
+  const [grass, grassNormal, asphalt, asphaltNormal, pavement, plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof, sky, carModel, personModel] = await Promise.all([
     loadTexture('grass', true, 1200), loadTexture('grass-normal', false, 1200),
     loadTexture('asphalt', true), loadTexture('asphalt-normal'),
     loadTexture('pavement', true),
     loadTexture('plaster', true, 0.4), loadTexture('plaster-normal', false, 0.4),
     loadTexture('roof', true, 0.3),
     loadTexture('leaves', true), loadTexture('leaves-alpha'),
+    textureLoader.loadAsync(`${base}station-photo-sign.png`),
+    loadTexture('station-photo-roof', true),
     new RGBELoader().loadAsync(`${base}sky.hdr`),
     new GLTFLoader().loadAsync(`${base}car.glb`),
     new GLTFLoader().loadAsync(`${base}person.glb`),
@@ -154,7 +156,8 @@ async function loadVisualAssets() {
   materials.roadEdge.map = pavement;
   materials.roadEdge.color.set(0xffffff);
   materials.roadEdge.needsUpdate = true;
-  Object.assign(surfaceTextures, { plaster, plasterNormal, roof, leaves, leavesAlpha, facade: lightFacadeTexture(plaster) });
+  stationSign.colorSpace = THREE.SRGBColorSpace;
+  Object.assign(surfaceTextures, { plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof, facade: lightFacadeTexture(plaster) });
   sky.mapping = THREE.EquirectangularReflectionMapping;
   scene.background = sky;
   scene.environment = sky;
@@ -235,6 +238,7 @@ const buildings = [];
 const buildingWindows = [];
 const clearAreas = [];
 let mapFeatures = [];
+let mapOrigin;
 let minimapFeatures = [];
 let lastMinimapDraw = -Infinity;
 let worldBounds;
@@ -439,7 +443,7 @@ function makeBuilding(feature, continuousFenceHouses) {
     if (fence) scene.add(fence);
   }
   if (feature.building === 'transportation' && feature.name === 'Приютово') {
-    scene.add(createStation(points, surfaceTextures.facade));
+    scene.add(createStation(points, surfaceTextures.facade, surfaceTextures.stationSign, surfaceTextures.stationRoof));
     return;
   }
   if (feature.name === 'Дом культуры и отдыха') {
@@ -635,7 +639,7 @@ function openMap() {
   mapVisible = true;
   const target = driving ? car.position : player.position;
   worldMap.open(mapFeatures, worldBounds, [target.x, target.z],
-    driving ? null : [car.position.x, car.position.z]);
+    driving ? null : [car.position.x, car.position.z], mapOrigin);
 }
 
 function reset() {
@@ -679,6 +683,7 @@ function interact() {
 }
 
 window.addEventListener('keydown', (event) => {
+  if (mapVisible && event.target instanceof HTMLSelectElement && event.code !== 'Escape') return;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   if (!started || event.repeat) return;
   if (event.code === 'KeyM') {
@@ -850,6 +855,7 @@ async function loadWorld() {
   const map = await response.json();
   await loadVisualAssets();
   mapFeatures = map.features;
+  mapOrigin = map.origin;
   minimapFeatures = mapFeatures.filter((feature) => ['road', 'rail', 'building'].includes(feature.type)).map((feature) => {
     const xs = feature.points.map(([x]) => x), zs = feature.points.map(([, z]) => z);
     return { feature, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
