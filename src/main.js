@@ -7,6 +7,8 @@ import { createEntranceMonument } from './entrance-monument.js';
 import { createWorldMap } from './world-map.js';
 import { createResidential, createGorkyFence, createGorkyFenceLines, createGorkyGasPipe, createOtherStreetFenceLines } from './residential.js';
 import { createWalkAnimation } from './walk.js';
+import { bridgeHeight, bridgeMovementHeight, createOverpass, isOverpassRoadSegment } from './overpass.js';
+import { createFreightTrain } from './freight.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -240,6 +242,7 @@ function makeRoad(feature) {
   for (let i = 1; i < feature.points.length; i++) {
     const a = feature.points[i - 1], b = feature.points[i];
     roads.push({ a, b, width, name: feature.name });
+    if (isOverpassRoadSegment(feature, a, b)) continue;
     if (feature.name !== 'улица Горького') strip(a, b, width + 2.8, materials.roadEdge, 0.022);
     strip(a, b, width, materials.road, 0.035);
     if (width >= 8) {
@@ -582,8 +585,8 @@ function canMove(x, z) {
 function snapCamera(target) {
   const distance = driving ? 13 : 9, height = driving ? 3.1 : 2.1;
   camera.position.set(target.position.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    height + Math.sin(pitch) * distance, target.position.z + Math.cos(yaw) * Math.cos(pitch) * distance);
-  camera.lookAt(target.position.x, height * 0.75, target.position.z);
+    target.position.y + height + Math.sin(pitch) * distance, target.position.z + Math.cos(yaw) * Math.cos(pitch) * distance);
+  camera.lookAt(target.position.x, target.position.y + height * 0.75, target.position.z);
 }
 
 function closeMap() {
@@ -606,7 +609,7 @@ function teleport(x, z) {
   }
   if (!destination) return 'Рядом нет свободного места для перемещения.';
   const target = driving ? car : player;
-  target.position.set(destination[0], 0, destination[1]);
+  target.position.set(destination[0], bridgeHeight(...destination), destination[1]);
   velocity = 0;
   lastMinimapDraw = -Infinity;
   snapCamera(target);
@@ -648,12 +651,13 @@ function interact() {
       x: car.position.x + Math.cos(carHeading) * 2.5 * side,
       z: car.position.z - Math.sin(carHeading) * 2.5 * side,
     }));
-    const exit = candidates.find(({ x, z }) => canMove(x, z));
+    const exit = candidates.map(({ x, z }) => ({ x, z, y: bridgeMovementHeight(x, z, car.position.y) }))
+      .find(({ x, y, z }) => y !== null && canMove(x, z));
     if (!exit) {
       notify('There is no room to get out here');
       return;
     }
-    player.position.set(exit.x, 0, exit.z);
+    player.position.set(exit.x, exit.y, exit.z);
     player.visible = true;
     driving = false;
     velocity = 0;
@@ -765,7 +769,8 @@ function update(dt) {
     yaw -= turn;
     const x = car.position.x - Math.sin(carHeading) * velocity * dt;
     const z = car.position.z - Math.cos(carHeading) * velocity * dt;
-    if (canMove(x, z)) car.position.set(x, 0, z); else velocity *= -0.15;
+    const y = bridgeMovementHeight(x, z, car.position.y);
+    if (y !== null && canMove(x, z)) car.position.set(x, y, z); else velocity *= -0.15;
     car.rotation.y = carHeading;
   } else if (started) {
     let dx = sideways * Math.cos(yaw) - forward * Math.sin(yaw);
@@ -774,8 +779,16 @@ function update(dt) {
     if (magnitude) {
       const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 7.5 : 4.2;
       dx = dx / magnitude * speed * dt; dz = dz / magnitude * speed * dt;
-      if (canMove(player.position.x + dx, player.position.z)) player.position.x += dx;
-      if (canMove(player.position.x, player.position.z + dz)) player.position.z += dz;
+      const xHeight = bridgeMovementHeight(player.position.x + dx, player.position.z, player.position.y);
+      if (xHeight !== null && canMove(player.position.x + dx, player.position.z)) {
+        player.position.x += dx;
+        player.position.y = xHeight;
+      }
+      const zHeight = bridgeMovementHeight(player.position.x, player.position.z + dz, player.position.y);
+      if (zHeight !== null && canMove(player.position.x, player.position.z + dz)) {
+        player.position.z += dz;
+        player.position.y = zHeight;
+      }
       player.rotation.y = Math.atan2(dx, dz);
     }
     walker.update(dt, !driving && (player.position.x !== previousX || player.position.z !== previousZ),
@@ -784,9 +797,9 @@ function update(dt) {
   const target = driving ? car.position : player.position;
   const distance = driving ? 13 : 9;
   const height = driving ? 3.1 : 2.1;
-  cameraPosition.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, height + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
+  cameraPosition.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + height + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
   camera.position.lerp(cameraPosition, 1 - Math.exp(-5 * dt));
-  cameraTarget.set(target.x, height * 0.75, target.z);
+  cameraTarget.set(target.x, target.y + height * 0.75, target.z);
   camera.lookAt(cameraTarget);
   sun.position.set(target.x - 120, 180, target.z + 90);
   sun.target.position.set(target.x, 0, target.z);
@@ -854,6 +867,7 @@ async function loadWorld() {
   for (const feature of mapFeatures) {
     if (feature.type === 'road') makeRoad(feature);
   }
+  scene.add(createOverpass(mapFeatures, materials));
   scene.add(createGorkyGasPipe(mapFeatures));
   const gorkyFences = createGorkyFenceLines(mapFeatures, roads);
   scene.add(gorkyFences.group);
@@ -864,6 +878,7 @@ async function loadWorld() {
   }
   addBuildingWindows();
   addSleepers();
+  scene.add(createFreightTrain(mapFeatures));
   addStationCatenary();
   addCultureSquare();
   addEntranceMonument(map.origin);

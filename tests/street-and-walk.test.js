@@ -35,6 +35,18 @@ test('neighboring houses share a design and have distinct fences', () => {
   for (const house of addressedHouses) assert.ok(coveredIds.has(house.id) || createGorkyFence(house, roads), house.id);
 });
 
+test('the three reference houses retain the original pale and red brick texture', () => {
+  const materials = ['417067256', '417067259', '417067263'].map(id =>
+    createResidential(features.find(feature => feature.id === id), { roads }).children[0].material[1]);
+  assert.ok(materials.every(material => material === materials[0]));
+  const texture = materials[0].map;
+  const pixel = (x, y) => Array.from(texture.image.data.slice((y * 64 + x) * 4, (y * 64 + x) * 4 + 3));
+  assert.deepEqual(pixel(1, 1), [215, 205, 185]);
+  assert.deepEqual(pixel(1, 9), [170, 105, 80]);
+  assert.deepEqual(pixel(1, 0), [127, 120, 110]);
+  assert.equal(texture.repeat.y, 1);
+});
+
 test('fence lines leave an opening only on the side of an intersecting road', () => {
   const street = { type: 'road', name: 'улица Горького', points: [[0, 0], [100, 0]] };
   const house = (id, x, z) => ({

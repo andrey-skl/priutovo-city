@@ -54,8 +54,20 @@ const WALL_GABLES = WALLS.map(material => new THREE.MeshStandardMaterial({
 }));
 const BRICKS = [0xd4c3a9, 0xcab59a, 0xddd0b8]
   .map(color => new THREE.MeshStandardMaterial({ color, map: brickTexture, roughness: 1 }));
+const referenceBrickPixels = new Uint8Array(64 * 64 * 4);
+for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+  const row = Math.floor(y / 8);
+  const mortar = y % 8 === 0 || (x + (row % 2) * 16) % 32 === 0;
+  const red = row === 1 || row === 6;
+  const color = mortar ? [127, 120, 110] : red ? [170, 105, 80] : [215, 205, 185];
+  referenceBrickPixels.set([...color, 255], (y * 64 + x) * 4);
+}
+const referenceBrickTexture = new THREE.DataTexture(referenceBrickPixels, 64, 64, THREE.RGBAFormat);
+referenceBrickTexture.wrapS = referenceBrickTexture.wrapT = THREE.RepeatWrapping;
+referenceBrickTexture.colorSpace = THREE.SRGBColorSpace;
+referenceBrickTexture.needsUpdate = true;
 const REFERENCE_BRICK = new THREE.MeshStandardMaterial({
-  color: 0xe7d9c0, map: brickTexture, roughness: 1, side: THREE.DoubleSide,
+  color: 0xffffff, map: referenceBrickTexture, roughness: 1, side: THREE.DoubleSide,
 });
 const REFERENCE_TIMBER = new THREE.MeshStandardMaterial({ color: 0xa88050, map: timberTexture, roughness: 1 });
 const corrugationPixels = new Uint8Array(16 * 4);
@@ -86,7 +98,6 @@ const DARK_FRAME = facadeMaterial(0x514238);
 const GLASS = facadeMaterial(0x779096);
 const GREEN = facadeMaterial(0x568171);
 const WHITE = facadeMaterial(0xd3d9d4);
-const RED_BRICK = facadeMaterial(0xa56651);
 const BLUE_TRIM = facadeMaterial(0x73999f);
 const BALCONY_SLAB = new THREE.MeshStandardMaterial({ color: 0xb7b4a7, roughness: 1 });
 const HOUSE_TRIM = new THREE.MeshStandardMaterial({ color: 0x777369, roughness: 1 });
@@ -658,7 +669,9 @@ export function createResidential(feature, context = {}) {
   const wall = referenceHouse ? REFERENCE_BRICK : referenceTimber ? REFERENCE_TIMBER :
     apartment ? BRICKS[seed % BRICKS.length] : WALLS[wallIndex];
   const roof = referenceHouse || referenceTimber ? ROOFS[0] : ROOFS[(seed >>> 4) % ROOFS.length];
-  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, UVGenerator: facadeUV }), [roof, wall]);
+  const options = { depth: height, bevelEnabled: false };
+  if (!referenceHouse) options.UVGenerator = facadeUV;
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, options), [roof, wall]);
   body.rotation.x = -Math.PI / 2;
   body.castShadow = body.receiveShadow = true;
   group.add(body);
@@ -763,14 +776,6 @@ export function createResidential(feature, context = {}) {
         addInstances(group, DOOR_FRAME_GEOMETRY, FRAME, door);
       }
     }
-  }
-  if (referenceHouse) {
-    const bands = [];
-    for (const edge of edges) for (const y of [0.55, 2.45]) {
-      bands.push({ x: (edge.a[0] + edge.b[0]) / 2, z: (edge.a[1] + edge.b[1]) / 2,
-        y, width: edge.length, height: 0.06, angle: Math.atan2(-edge.dz, edge.dx) });
-    }
-    addInstances(group, PANEL_GEOMETRY, RED_BRICK, bands);
   }
   if (referenceTimber) {
     const angle = Math.atan2(-front.dz, front.dx);
