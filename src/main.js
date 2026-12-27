@@ -9,6 +9,7 @@ import { createResidential, createGorkyFence, createGorkyFenceLines, createGorky
 import { createWalkAnimation } from './walk.js';
 import { bridgeHeight, bridgeMovementHeight, createOverpass, isOverpassRoadSegment } from './overpass.js';
 import { createFreightTrain } from './freight.js';
+import { createPhotoLandmark } from './photo-landmarks.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -456,12 +457,20 @@ function makeBuilding(feature, continuousFenceHouses) {
   }
   const level = Number.parseInt(feature['building:levels'], 10);
   const height = leninBlock ? 15 : musicSchool ? 9 : Number.isFinite(level) ? clamp(level * 3, 3, 24) : 4 + Math.floor(random() * 3) * 2.5;
+  // Keep the shared random sequence unchanged when replacing a generic building.
+  const wallColor = leninBlock ? 0xc9bca1 : musicSchool ? 0xe7dcb6 : wallColors[Math.floor(random() * wallColors.length)];
+  const roofColor = musicSchool ? 0x594541 : roofColors[Math.floor(random() * roofColors.length)];
+  const photoLandmark = createPhotoLandmark(feature);
+  if (photoLandmark) {
+    scene.add(photoLandmark);
+    return;
+  }
   const shape = new THREE.Shape();
   points.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z));
   shape.closePath();
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
-  const wall = new THREE.MeshStandardMaterial({ color: leninBlock ? 0xc9bca1 : musicSchool ? 0xe7dcb6 : wallColors[Math.floor(random() * wallColors.length)], map: leninBlock || musicSchool ? null : surfaceTextures.plaster, normalMap: leninBlock || musicSchool ? null : surfaceTextures.plasterNormal, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.95 });
-  const roof = new THREE.MeshStandardMaterial({ color: musicSchool ? 0x594541 : roofColors[Math.floor(random() * roofColors.length)], map: surfaceTextures.roof, roughness: 0.95 });
+  const wall = new THREE.MeshStandardMaterial({ color: wallColor, map: leninBlock || musicSchool ? null : surfaceTextures.plaster, normalMap: leninBlock || musicSchool ? null : surfaceTextures.plasterNormal, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.95 });
+  const roof = new THREE.MeshStandardMaterial({ color: roofColor, map: surfaceTextures.roof, roughness: 0.95 });
   const mesh = new THREE.Mesh(geometry, [roof, wall]);
   mesh.rotation.x = -Math.PI / 2;
   mesh.castShadow = mesh.receiveShadow = true;
