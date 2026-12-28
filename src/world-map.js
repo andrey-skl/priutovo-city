@@ -1,4 +1,5 @@
 import { mapPhotos, photoAtScreenPoint, projectPhotoPoint } from './map-photos.js';
+import { getMapLandmarks, landmarkAtScreenPoint } from './map-landmarks.js';
 
 export function createWorldMap({ onChoose, onClose }) {
   const panel = document.getElementById('world-map');
@@ -13,8 +14,10 @@ export function createWorldMap({ onChoose, onClose }) {
   const photoToggle = document.getElementById('world-map-photos-toggle');
   const photoSelect = document.getElementById('world-map-photo-select');
   const photoSelectLabel = document.getElementById('world-map-photo-select-label');
+  const landmarkSelect = document.getElementById('world-map-landmark-select');
+  const landmarkGo = document.getElementById('world-map-landmark-go');
   const view = { x: 0, z: 0, scale: 1, fitScale: 1, width: 0, height: 0 };
-  let features = [], photos = [], bounds, position, parkedCar, drag = null, photosVisible = false;
+  let features = [], photos = [], landmarks = [], bounds, position, parkedCar, drag = null, photosVisible = false;
 
   for (const photo of mapPhotos) {
     const option = document.createElement('option');
@@ -34,7 +37,7 @@ export function createWorldMap({ onChoose, onClose }) {
     photoCredit.textContent = `Автор: ${photo.author}`;
     photoSource.href = photo.source;
     photoImage.alt = photo.title;
-    photoImage.src = `${import.meta.env.BASE_URL}photos/${photo.file}`;
+    photoImage.src = `${import.meta.env?.BASE_URL ?? './'}photos/${photo.file}`;
     photoSelect.value = photo.file;
     photoPanel.hidden = false;
   }
@@ -54,6 +57,17 @@ export function createWorldMap({ onChoose, onClose }) {
   photoSelect.addEventListener('change', () => {
     const photo = photos.find(item => item.file === photoSelect.value);
     if (photo) showPhoto(photo); else closePhoto();
+  });
+  function chooseLandmark(landmark) {
+    if (!landmark) return;
+    const error = onChoose(...landmark.worldPoint);
+    if (error) message.textContent = error;
+  }
+  landmarkGo.addEventListener('click', () => {
+    chooseLandmark(landmarks.find(item => item.id === landmarkSelect.value));
+  });
+  landmarkGo.addEventListener('keydown', event => {
+    if (event.code === 'Space') event.stopPropagation();
   });
 
   function resize() {
@@ -130,6 +144,17 @@ export function createWorldMap({ onChoose, onClose }) {
     }
     if (parkedCar) marker(parkedCar, '#e3b15e', 5);
     marker(position, '#fff8e4', 7);
+    for (const landmark of landmarks) {
+      const [x, y] = project(landmark.worldPoint);
+      marker(landmark.worldPoint, '#276a85', 10);
+      context.fillStyle = '#fff';
+      context.font = 'bold 10px Arial, sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(String(landmark.number), x, y);
+      context.textAlign = 'start';
+      context.textBaseline = 'alphabetic';
+    }
     if (photosVisible) for (const photo of photos) marker(photo.worldPoint, '#df8d3f', 6);
   }
 
@@ -180,6 +205,8 @@ export function createWorldMap({ onChoose, onClose }) {
       const [x, y] = localPoint(event);
       const photo = photosVisible && photoAtScreenPoint(photos, project, x, y);
       if (photo) { showPhoto(photo); return; }
+      const landmark = landmarkAtScreenPoint(landmarks, project, x, y);
+      if (landmark) { chooseLandmark(landmark); return; }
       const error = onChoose(...unproject(x, y));
       if (error) message.textContent = error;
     }
@@ -199,6 +226,18 @@ export function createWorldMap({ onChoose, onClose }) {
     open(mapFeatures, mapBounds, activePosition, carPosition, origin) {
       features = mapFeatures;
       photos = mapPhotos.map(photo => ({ ...photo, worldPoint: projectPhotoPoint(photo.point, origin) }));
+      landmarks = getMapLandmarks(mapFeatures, origin);
+      landmarkSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Выберите место';
+      landmarkSelect.append(placeholder);
+      for (const landmark of landmarks) {
+        const option = document.createElement('option');
+        option.value = landmark.id;
+        option.textContent = `${landmark.number}. ${landmark.title}`;
+        landmarkSelect.append(option);
+      }
       bounds = mapBounds;
       position = activePosition;
       parkedCar = carPosition;

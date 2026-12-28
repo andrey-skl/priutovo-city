@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { createStation } from './station.js';
 import { createCultureHouse } from './culture-house.js';
@@ -11,6 +12,7 @@ import { bridgeHeight, bridgeMovementHeight, createOverpass, isOverpassRoadSegme
 import { createFreightTrain } from './freight.js';
 import { createPhotoLandmark } from './photo-landmarks.js';
 import { createPhotoBuilding, applyCourtyardPhoto, isPhotoLaneSegment } from './photo-buildings.js';
+import { createLadaVehicle, ladaAssetURL } from './lada.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -97,7 +99,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 const surfaceTextures = {};
-let walker, statueTemplate;
+let walker, statueTemplate, carMotion;
 
 function lightFacadeTexture(source) {
   const image = source.image;
@@ -125,6 +127,12 @@ function lightFacadeTexture(source) {
 async function loadVisualAssets() {
   const base = `${import.meta.env.BASE_URL}assets/`;
   const textureLoader = new THREE.TextureLoader();
+  const ladaManager = new THREE.LoadingManager();
+  ladaManager.setURLModifier(url => ladaAssetURL(url, base));
+  const ladaTexturesReady = new Promise((resolve, reject) => {
+    ladaManager.onLoad = resolve;
+    ladaManager.onError = url => reject(new Error(`Не удалось загрузить модель или текстуру автомобиля: ${url}`));
+  });
   const loadTexture = async (name, color = false, repeat = 1) => {
     const texture = await textureLoader.loadAsync(`${base}${name}.jpg`);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -150,8 +158,9 @@ async function loadVisualAssets() {
     loadTexture('market-photo-poster-right', true), loadTexture('lane-photo-ground', true),
     loadTexture('courtyard-photo-brick', true),
     new RGBELoader().loadAsync(`${base}sky.hdr`),
-    new GLTFLoader().loadAsync(`${base}car.glb`),
+    new FBXLoader(ladaManager).loadAsync(`${base}vaz-2106.fbx`),
     new GLTFLoader().loadAsync(`${base}person.glb`),
+    ladaTexturesReady,
   ]);
   ground.material.map.dispose();
   ground.material.map = grass;
@@ -178,19 +187,8 @@ async function loadVisualAssets() {
   scene.backgroundBlurriness = 0.12;
   scene.environmentIntensity = 0.55;
 
-  const model = carModel.scene;
-  const bounds = new THREE.Box3().setFromObject(model);
-  const size = bounds.getSize(new THREE.Vector3());
-  const scale = 4.25 / size.z;
-  model.scale.setScalar(scale);
-  model.position.set(-(bounds.min.x + bounds.max.x) * scale / 2, -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
-  model.traverse((child) => {
-    if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; }
-  });
-  const carVisual = new THREE.Group();
-  carVisual.rotation.y = Math.PI;
-  carVisual.add(model);
-  car.add(carVisual);
+  carMotion = createLadaVehicle(carModel);
+  car.add(carMotion.visual);
 
   const person = personModel.scene;
   const personBounds = new THREE.Box3().setFromObject(person);
@@ -670,6 +668,7 @@ function reset() {
   velocity = 0;
   carHeading = 0;
   car.rotation.y = 0;
+  carMotion.reset();
   lastMinimapDraw = -Infinity;
   snapCamera(player);
   notify('Вы вернулись к станции Приютово');
@@ -801,12 +800,16 @@ function update(dt) {
     const turn = sideways * clamp(Math.abs(velocity) / 5, 0, 1) * Math.sign(velocity) * 1.15 * dt;
     carHeading -= turn;
     yaw -= turn;
-    const x = car.position.x - Math.sin(carHeading) * velocity * dt;
-    const z = car.position.z - Math.cos(carHeading) * velocity * dt;
+    const previousX = car.position.x, previousZ = car.position.z;
+    const x = previousX - Math.sin(carHeading) * velocity * dt;
+    const z = previousZ - Math.cos(carHeading) * velocity * dt;
     const y = bridgeMovementHeight(x, z, car.position.y);
     if (y !== null && canMove(x, z)) car.position.set(x, y, z); else velocity *= -0.15;
     car.rotation.y = carHeading;
+    const distance = Math.hypot(car.position.x - previousX, car.position.z - previousZ) * Math.sign(velocity);
+    carMotion.update(dt, distance, sideways);
   } else if (started) {
+    carMotion.update(dt, 0, 0);
     let dx = sideways * Math.cos(yaw) - forward * Math.sin(yaw);
     let dz = -sideways * Math.sin(yaw) - forward * Math.cos(yaw);
     const magnitude = Math.hypot(dx, dz);

@@ -15,6 +15,8 @@ Open the local address printed by Vite. The game interface is in Russian. Click 
 
 Press **M** to open the full-screen map. Zoom with the wheel or buttons, drag to pan, and click a point to move the active character or car there. A click inside a building chooses a nearby free position. The game is paused while the map is open; press **M** or **Esc** to close it.
 
+Blue numbered markers identify individually reconstructed buildings and the entrance monument. Click a marker, or use the keyboard-accessible **Достопримечательности** list and **ПЕРЕЙТИ** button, to travel to it. Building markers use their mapped footprints; the monument uses its modeled location. When markers overlap at a small scale, zoom in or use the list.
+
 On the map, select **ФОТО** to show photo markers. Click a marker or choose a photograph from the list to view it and its source; clicking elsewhere still moves the player.
 
 The GitHub Pages workflow builds and publishes the game on pushes to `main`.
@@ -35,7 +37,9 @@ Winter dashcam screenshots from Yandex Maps' Mirrors layer (not 360° panoramas)
 
 Photo-derived textures are also used in the world: the station sign and roof, the culture house's windows, the brickwork and «Версаль» sign at 50 лет ВЛКСМ 24, and the signs on the modeled «Экономаркет» at 50 лет ВЛКСМ 32/1. Ground from the lane photograph is used on a nearby service lane, and brick from the courtyard photograph on Карла Маркса 9; these two matches are approximate, not confirmed identifications of the photographed locations. The photograph of the two-storey institutional building has not been applied to a building because its location could not be verified. No Gorky Street houses were changed.
 
-The generic sky and surface materials are CC0 assets from Poly Haven: [sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [grass](https://polyhaven.com/a/grass_ground), [asphalt](https://polyhaven.com/a/asphalt_02), [pavement](https://polyhaven.com/a/concrete_pavement), [plaster](https://polyhaven.com/a/white_plaster_rough_01), [roof](https://polyhaven.com/a/grey_roof_tiles), and [leaves](https://polyhaven.com/a/tree_small_02). The [car](https://mint.gg/free-3d-models/all-terrain-station-wagon), the saved [fallback car](https://mint.gg/free-3d-models/teal-city-car), and the [person](https://mint.gg/free-3d-models/realistic-man) models are CC0 from Mint. The blue wagon is generic, not a verified BMW G21. These assets do not depict Priyutovo itself.
+The generic sky and surface materials are CC0 assets from Poly Haven: [sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [grass](https://polyhaven.com/a/grass_ground), [asphalt](https://polyhaven.com/a/asphalt_02), [pavement](https://polyhaven.com/a/concrete_pavement), [plaster](https://polyhaven.com/a/white_plaster_rough_01), [roof](https://polyhaven.com/a/grey_roof_tiles), and [leaves](https://polyhaven.com/a/tree_small_02). The [person](https://mint.gg/free-3d-models/realistic-man) and saved, unused [fallback car](https://mint.gg/free-3d-models/teal-city-car) models are CC0 from Mint.
+
+The white car is [VAZ-2106 Lada High quality exterior](https://sketchfab.com/3d-models/vaz-2106-lada-high-quality-exterior-5bdbe388fea746deaca54a9d52047de8) by Dester, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The supplied FBX was adapted by removing displaced duplicate parts, adjusting materials and scale, animating the wheels, substituting missing texture references, and cropping a supplied texture for the side indicators.
 
 ## Priyutovo photo references
 
