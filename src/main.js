@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createStation } from './station.js';
 import { createCultureHouse } from './culture-house.js';
 import { createEntranceMonument } from './entrance-monument.js';
@@ -13,6 +14,8 @@ import { createFreightTrain } from './freight.js';
 import { createPhotoLandmark } from './photo-landmarks.js';
 import { createPhotoBuilding, applyCourtyardPhoto, isPhotoLaneSegment } from './photo-buildings.js';
 import { createLadaVehicle, ladaAssetURL } from './lada.js';
+import { streetStyle, createStreetDetails, placeTreeCrown, TREE_CROWN_PARTS } from './street-details.js';
+import { prepareTrafficModel, createTraffic } from './traffic.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -99,7 +102,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 const surfaceTextures = {};
-let walker, statueTemplate, carMotion;
+let walker, statueTemplate, carMotion, traffic, trafficModels;
 
 function lightFacadeTexture(source) {
   const image = source.image;
@@ -128,6 +131,7 @@ async function loadVisualAssets() {
   const base = `${import.meta.env.BASE_URL}assets/`;
   const textureLoader = new THREE.TextureLoader();
   const ladaManager = new THREE.LoadingManager();
+  const trafficLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   ladaManager.setURLModifier(url => ladaAssetURL(url, base));
   const ladaTexturesReady = new Promise((resolve, reject) => {
     ladaManager.onLoad = resolve;
@@ -143,7 +147,8 @@ async function loadVisualAssets() {
   };
   const [grass, grassNormal, asphalt, asphaltNormal, pavement, plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof,
     cultureWindow, versalFacade, versalSign, marketName, marketPoster, marketPosterRight, laneGround, courtyardBrick,
-    sky, carModel, personModel] = await Promise.all([
+    sky, carModel, personModel, ladaTraffic, loganTraffic, boxyTraffic, familyTraffic, damagedRoad, damagedNormal, potholeDecal,
+    bark, barkNormal] = await Promise.all([
     loadTexture('grass', true, 1200), loadTexture('grass-normal', false, 1200),
     loadTexture('asphalt', true), loadTexture('asphalt-normal'),
     loadTexture('pavement', true),
@@ -160,6 +165,13 @@ async function loadVisualAssets() {
     new RGBELoader().loadAsync(`${base}sky.hdr`),
     new FBXLoader(ladaManager).loadAsync(`${base}vaz-2106.fbx`),
     new GLTFLoader().loadAsync(`${base}person.glb`),
+    trafficLoader.loadAsync(`${base}traffic/lada-2107.glb`),
+    trafficLoader.loadAsync(`${base}traffic/renault-logan.glb`),
+    trafficLoader.loadAsync(`${base}traffic/boxy-sedan.glb`),
+    trafficLoader.loadAsync(`${base}traffic/family-sedan.glb`),
+    loadTexture('road-damaged', true), loadTexture('road-damaged-normal'),
+    textureLoader.loadAsync(`${base}pothole-decal.png`),
+    loadTexture('bark', true), loadTexture('bark-normal'),
     ladaTexturesReady,
   ]);
   ground.material.map.dispose();
@@ -178,9 +190,22 @@ async function loadVisualAssets() {
   courtyardBrick.repeat.set(1, 1 / 0.6);
   materials.photoLane.map = laneGround;
   materials.photoLane.needsUpdate = true;
+  materials.dirtRoad = new THREE.MeshStandardMaterial({ map: laneGround, color: 0xffffff, roughness: 1 });
+  materials.asphalt0 = materials.road;
+  materials.asphalt1 = materials.road.clone();
+  materials.asphalt1.color.set(0xe5e1d7);
+  materials.asphalt2 = materials.road.clone();
+  materials.asphalt2.color.set(0xc9cbc5);
+  materials.damaged = new THREE.MeshStandardMaterial({ map: damagedRoad, normalMap: damagedNormal, roughness: 1 });
+  materials.damaged.normalScale.set(0.65, 0.65);
+  potholeDecal.colorSpace = THREE.SRGBColorSpace;
+  materials.trunk.map = bark;
+  materials.trunk.normalMap = barkNormal;
+  materials.trunk.color.set(0xffffff);
+  materials.trunk.needsUpdate = true;
   Object.assign(surfaceTextures, { plaster, plasterNormal, roof, leaves, leavesAlpha, stationSign, stationRoof,
     cultureWindow, versalFacade, versalSign, marketName, marketPoster, marketPosterRight, courtyardBrick,
-    facade: lightFacadeTexture(plaster) });
+    potholeDecal, barkMaterial: materials.trunk, facade: lightFacadeTexture(plaster) });
   sky.mapping = THREE.EquirectangularReflectionMapping;
   scene.background = sky;
   scene.environment = sky;
@@ -189,6 +214,12 @@ async function loadVisualAssets() {
 
   carMotion = createLadaVehicle(carModel);
   car.add(carMotion.visual);
+  trafficModels = [
+    prepareTrafficModel(ladaTraffic.scene, { length: 4.15, wheels: ['Wheel_P_P', 'Wheel_P_Z', 'Wheel_L_P', 'Wheel_L_Z'] }),
+    prepareTrafficModel(loganTraffic.scene, { length: 4.25, wheels: ['wheel', 'wheel001', 'wheel002', 'wheel003'] }),
+    prepareTrafficModel(boxyTraffic.scene, { length: 4.35, forward: '+z' }),
+    prepareTrafficModel(familyTraffic.scene, { length: 4.35, forward: '+z' }),
+  ];
 
   const person = personModel.scene;
   const personBounds = new THREE.Box3().setFromObject(person);
@@ -217,7 +248,7 @@ function strip(a, b, width, material, y = 0.04) {
   const length = Math.hypot(dx, dz);
   if (length < 0.1) return;
   const geometry = new THREE.PlaneGeometry(width, length);
-  if (material === materials.road || material === materials.roadEdge || material === materials.photoLane) {
+  if (material.map) {
     const uv = geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width / 4, uv.getY(i) * length / 4);
   }
@@ -256,13 +287,16 @@ let lastMinimapDraw = -Infinity;
 let worldBounds;
 function makeRoad(feature) {
   const width = feature.highway === 'secondary' || feature.highway === 'tertiary' ? 8 : feature.highway === 'service' ? 4 : 6;
+  const style = streetStyle(feature);
   for (let i = 1; i < feature.points.length; i++) {
     const a = feature.points[i - 1], b = feature.points[i];
     roads.push({ a, b, width, name: feature.name });
     if (isOverpassRoadSegment(feature, a, b)) continue;
     const photoLane = isPhotoLaneSegment(feature, a, b);
-    if (!photoLane && feature.name !== 'улица Горького') strip(a, b, width + 2.8, materials.roadEdge, 0.022);
-    strip(a, b, width, photoLane ? materials.photoLane : materials.road, 0.035);
+    if (!photoLane && feature.name !== 'улица Горького') {
+      strip(a, b, width + 2.8, style.main ? materials.roadEdge : materials.dirtRoad, 0.022);
+    }
+    strip(a, b, width, photoLane ? materials.photoLane : style.surface === 'dirt' ? materials.dirtRoad : materials[style.surface], 0.035);
     if (width >= 8) {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let t = 0; t + 3 < length; t += 12) {
@@ -546,7 +580,7 @@ function makeTrees() {
     alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1,
   });
   const trunks = new THREE.InstancedMesh(trunkGeometry, materials.trunk, 520);
-  const crowns = new THREE.InstancedMesh(crownGeometry, foliage, 520 * 3);
+  const crowns = new THREE.InstancedMesh(crownGeometry, foliage, 520 * TREE_CROWN_PARTS);
   const dummy = new THREE.Object3D();
   let count = 0;
   for (let i = 0; i < 520; i++) {
@@ -563,16 +597,11 @@ function makeTrees() {
     dummy.updateMatrix();
     trunks.setMatrixAt(count, dummy.matrix);
     const angle = random() * Math.PI;
-    for (let j = 0; j < 3; j++) {
-      dummy.position.set(x, 4.7 * scale, z);
-      dummy.rotation.y = angle + j * Math.PI / 3;
-      dummy.updateMatrix();
-      crowns.setMatrixAt(count * 3 + j, dummy.matrix);
-    }
+    placeTreeCrown(crowns, count, dummy, x, z, scale, angle);
     count++;
   }
   trunks.count = count;
-  crowns.count = count * 3;
+  crowns.count = count * TREE_CROWN_PARTS;
   trunks.castShadow = crowns.castShadow = true;
   scene.add(trunks, crowns);
 }
@@ -832,6 +861,7 @@ function update(dt) {
       keys.has('ShiftLeft') || keys.has('ShiftRight'));
   }
   const target = driving ? car.position : player.position;
+  if (started) traffic.update(dt, target, car.position);
   const distance = driving ? 13 : 9;
   const height = driving ? 3.1 : 2.1;
   cameraPosition.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + height + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
@@ -921,6 +951,9 @@ async function loadWorld() {
   addCultureSquare();
   addEntranceMonument(map.origin);
   makeTrees();
+  scene.add(createStreetDetails(mapFeatures, roads, buildings, railSegments, clearAreas, surfaceTextures));
+  traffic = createTraffic(mapFeatures, trafficModels, canMove);
+  scene.add(traffic.group);
   camera.position.set(player.position.x - 5, 7, player.position.z + 8);
   status.textContent = 'УЛИЦЫ ЗАГРУЖЕНЫ';
   ui.start.disabled = false;
